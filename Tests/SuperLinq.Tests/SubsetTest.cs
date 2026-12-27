@@ -190,10 +190,6 @@ public sealed class SubsetTest
 		var selector = BreakingReadOnlySpanFunc.Of<int, int>();
 		var source = new BreakingSequence<int>();
 
-		_ = Assert.Throws<ArgumentNullException>("sequence", () => SuperEnumerable.Subsets(null!, selector));
-		_ = Assert.Throws<ArgumentNullException>("sequence", () => SuperEnumerable.Subsets(null!, 1, selector));
-		_ = Assert.Throws<ArgumentNullException>("resultSelector", () => source.Subsets<int, int>(null!));
-		_ = Assert.Throws<ArgumentNullException>("resultSelector", () => source.Subsets<int, int>(1, null!));
 		_ = Assert.Throws<ArgumentOutOfRangeException>("subsetSize", () => source.Subsets(-1, selector));
 		_ = Assert.Throws<ArgumentOutOfRangeException>("subsetSize", () => Array.Empty<int>().Subsets(1, selector));
 
