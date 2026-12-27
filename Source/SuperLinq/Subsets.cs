@@ -52,7 +52,7 @@ public static partial class SuperEnumerable
 			for (var k = 1; k < sequenceLength; k++)
 			{
 				// each intermediate subset is a lexographically ordered K-subset
-				foreach (var subset in Subsets(sequenceAsList, k))
+				foreach (var subset in GenerateSubsets(sequenceAsList, k))
 					yield return subset;
 			}
 
@@ -86,10 +86,7 @@ public static partial class SuperEnumerable
 	public static IEnumerable<IList<T>> Subsets<T>(this IEnumerable<T> sequence, int subsetSize)
 	{
 		ArgumentNullException.ThrowIfNull(sequence);
-		ArgumentOutOfRangeException.ThrowIfNegative(subsetSize);
-
-		if (sequence.TryGetCollectionCount() is int length)
-			ArgumentOutOfRangeException.ThrowIfGreaterThan(subsetSize, length);
+		ValidateSubsetSize(sequence, subsetSize);
 
 		return Core(sequence, subsetSize);
 
@@ -101,19 +98,27 @@ public static partial class SuperEnumerable
 				yield break;
 			}
 
-			foreach (var subset in Subsets(sequence.ToList(), subsetSize))
+			foreach (var subset in GenerateSubsets(sequence.ToList(), subsetSize))
 				yield return subset;
 		}
 	}
 
+	private static void ValidateSubsetSize<T>(IEnumerable<T> sequence, int subsetSize)
+	{
+		ArgumentOutOfRangeException.ThrowIfNegative(subsetSize);
+
+		if (sequence.TryGetCollectionCount() is int length)
+			ArgumentOutOfRangeException.ThrowIfGreaterThan(subsetSize, length);
+	}
+
 	/// <summary>
-	///	    Produces lexographically ordered k-subsets.
+	///	    Produces lexicographically ordered k-subsets.
 	/// </summary>
 	/// <remarks>
 	///	    It uses a snapshot of the original sequence, and an iterative, reductive swap algorithm to produce all
 	///     subsets of a predetermined size less than or equal to the original set size.
 	/// </remarks>
-	private static IEnumerable<IList<T>> Subsets<T>(List<T> set, int subsetSize)
+	private static IEnumerable<T[]> GenerateSubsets<T>(List<T> set, int subsetSize, T[]? buffer = null)
 	{
 		ArgumentOutOfRangeException.ThrowIfGreaterThan(subsetSize, set.Count);
 
@@ -141,7 +146,7 @@ public static partial class SuperEnumerable
 			for (var i = 1; i <= prevSwapIndex; i++)
 				indices[subsetSize + i - prevSwapIndex - 1] = currSwapIndex + i;
 
-			var subset = new T[subsetSize];     // the current subset to return
+			var subset = buffer ?? new T[subsetSize];
 			for (var i = 0; i < subsetSize; i++)
 				subset[i] = set[indices[i] - 1];
 
