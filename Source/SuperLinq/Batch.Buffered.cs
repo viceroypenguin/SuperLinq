@@ -51,7 +51,7 @@ public static partial class SuperEnumerable
 		ArgumentNullException.ThrowIfNull(resultSelector);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
 
-		return BatchImpl(source, new TSource[size], size, resultSelector);
+		return BatchImpl(source, null, size, resultSelector);
 	}
 
 	/// <summary>
@@ -162,10 +162,24 @@ public static partial class SuperEnumerable
 
 	private static IEnumerable<TResult> BatchImpl<TSource, TResult>(
 		IEnumerable<TSource> source,
-		TSource[] array,
+		TSource[]? array,
 		int size,
 		ReadOnlySpanFunc<TSource, TResult> resultSelector)
 	{
+		if (size > 0 && source is IList<TSource> list)
+			return new BufferedBatchIterator<TSource, TResult>(list, array, size, resultSelector);
+
+		return BatchCore(source, array, size, resultSelector);
+	}
+
+	private static IEnumerable<TResult> BatchCore<TSource, TResult>(
+		IEnumerable<TSource> source,
+		TSource[]? array,
+		int size,
+		ReadOnlySpanFunc<TSource, TResult> resultSelector)
+	{
+		array ??= new TSource[size];
+
 		if (source is ICollection<TSource> coll)
 		{
 			if (coll.Count == 0)
@@ -192,5 +206,52 @@ public static partial class SuperEnumerable
 
 		if (n != 0)
 			yield return resultSelector(new ReadOnlySpan<TSource>(array, 0, n));
+	}
+
+	private sealed class BufferedBatchIterator<TSource, TResult>(
+		IList<TSource> source,
+		TSource[]? array,
+		int size,
+		ReadOnlySpanFunc<TSource, TResult> resultSelector
+	) : ListIterator<TResult>
+	{
+		public override int Count => GetBatchCount(source.Count);
+
+		private int GetBatchCount(int sourceCount) =>
+			sourceCount == 0 ? 0 : ((sourceCount - 1) / size) + 1;
+
+		protected override IEnumerable<TResult> GetEnumerable()
+		{
+			var sourceCount = source.Count;
+			if (sourceCount == 0)
+				yield break;
+
+			var buffer = array ?? new TSource[size];
+			for (var start = 0; start < sourceCount;)
+			{
+				var length = Math.Min(size, sourceCount - start);
+				yield return ProjectBatch(start, length, buffer);
+				start += length;
+			}
+		}
+
+		protected override TResult ElementAt(int index)
+		{
+			ArgumentOutOfRangeException.ThrowIfNegative(index);
+			var sourceCount = source.Count;
+			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, GetBatchCount(sourceCount));
+
+			var start = index * size;
+			var length = Math.Min(size, sourceCount - start);
+			return ProjectBatch(start, length, array ?? new TSource[length]);
+		}
+
+		private TResult ProjectBatch(int start, int length, TSource[] buffer)
+		{
+			for (var i = 0; i < length; i++)
+				buffer[i] = source[start + i];
+
+			return resultSelector(new ReadOnlySpan<TSource>(buffer, 0, length));
+		}
 	}
 }

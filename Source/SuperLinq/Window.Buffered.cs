@@ -53,7 +53,7 @@ public static partial class SuperEnumerable
 		ArgumentNullException.ThrowIfNull(selector);
 		ArgumentOutOfRangeException.ThrowIfNegativeOrZero(size);
 
-		return WindowImpl(source, new TSource[size], size, WindowType.Normal, selector);
+		return WindowImpl(source, null, size, WindowType.Normal, selector);
 	}
 
 	/// <summary>

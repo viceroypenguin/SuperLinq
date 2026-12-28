@@ -300,4 +300,24 @@ public sealed class BatchTest
 		Assert.Equal(Enumerable.Range(10_000, 2), result.ElementAt(^1));
 #endif
 	}
+
+	[Fact]
+	public void BufferedBatchCanCountAndIndexAListWithoutEnumeratingIt()
+	{
+		using var source = Enumerable.Range(0, 5).AsBreakingList();
+		var buffer = new[] { -1, -1, -1 };
+		var projections = 0;
+		var result = source.Batch(buffer, 2, span =>
+		{
+			projections++;
+			return (span[0], span.Length);
+		});
+
+		Assert.Equal(3, result.Count());
+		Assert.Equal(0, projections);
+		Assert.Equal((4, 1), result.ElementAt(2));
+		Assert.Equal(1, projections);
+		Assert.Equal([4, -1, -1], buffer);
+		result.AssertSequenceEqual([(0, 2), (2, 2), (4, 1)], testCollectionEnumerable: true);
+	}
 }

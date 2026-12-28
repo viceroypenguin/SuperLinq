@@ -190,4 +190,60 @@ public sealed class WindowTests
 		Assert.Equal(Enumerable.Range(9_980, 20), result.ElementAt(^1));
 #endif
 	}
+
+	[Fact]
+	public void BufferedWindowsCanCountAndIndexAListWithoutEnumeratingIt()
+	{
+		using var source = Enumerable.Range(0, 5).AsBreakingList();
+		var projections = 0;
+		SuperEnumerable.ReadOnlySpanFunc<int, (int First, int Length)> selector = span =>
+		{
+			projections++;
+			return (span[0], span.Length);
+		};
+
+		var windows = source.Window(3, selector);
+		var left = source.WindowLeft(new int[4], 3, selector);
+		var right = source.WindowRight(new int[3], selector);
+
+		Assert.Equal(3, windows.Count());
+		Assert.Equal(5, left.Count());
+		Assert.Equal(5, right.Count());
+		Assert.Equal(0, projections);
+
+		Assert.Equal((2, 3), windows.ElementAt(2));
+		Assert.Equal((4, 1), left.ElementAt(4));
+		Assert.Equal((0, 1), right.ElementAt(0));
+		Assert.Equal((2, 3), right.ElementAt(4));
+		Assert.Equal(4, projections);
+	}
+
+	[Fact]
+	public void BufferedWindowsEnumerateAList()
+	{
+		List<int> source = [0, 1, 2, 3, 4];
+		static (int First, int Length) Select(ReadOnlySpan<int> span) => (span[0], span.Length);
+
+		source.Window(3, Select).AssertSequenceEqual([(0, 3), (1, 3), (2, 3)], testCollectionEnumerable: true);
+		source.WindowLeft(new int[4], 3, Select).AssertSequenceEqual([(0, 3), (1, 3), (2, 3), (3, 2), (4, 1)], testCollectionEnumerable: true);
+		source.WindowRight(new int[3], Select).AssertSequenceEqual([(0, 1), (0, 2), (0, 3), (1, 3), (2, 3)], testCollectionEnumerable: true);
+	}
+
+	[Fact]
+	public void BufferedWindowEnumeratorsHaveIndependentInternalBuffers()
+	{
+		var result = new[] { 1, 2, 3, 4 }.Window(2, span => (span[0], span[1]));
+		using var first = result.GetEnumerator();
+		using var second = result.GetEnumerator();
+
+		Assert.True(first.MoveNext());
+		Assert.True(first.MoveNext());
+		Assert.True(second.MoveNext());
+		Assert.Equal((1, 2), second.Current);
+
+		Assert.True(first.MoveNext());
+		Assert.Equal((3, 4), first.Current);
+		Assert.True(second.MoveNext());
+		Assert.Equal((2, 3), second.Current);
+	}
 }
