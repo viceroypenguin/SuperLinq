@@ -216,10 +216,17 @@ public sealed class WindowTests
 		Assert.Equal((0, 1), right.ElementAt(0));
 		Assert.Equal((2, 3), right.ElementAt(4));
 		Assert.Equal(4, projections);
+	}
 
-		windows.AssertSequenceEqual([(0, 3), (1, 3), (2, 3)], testCollectionEnumerable: true);
-		left.AssertSequenceEqual([(0, 3), (1, 3), (2, 3), (3, 2), (4, 1)], testCollectionEnumerable: true);
-		right.AssertSequenceEqual([(0, 1), (0, 2), (0, 3), (1, 3), (2, 3)], testCollectionEnumerable: true);
+	[Fact]
+	public void BufferedWindowsEnumerateAList()
+	{
+		List<int> source = [0, 1, 2, 3, 4];
+		static (int First, int Length) Select(ReadOnlySpan<int> span) => (span[0], span.Length);
+
+		source.Window(3, Select).AssertSequenceEqual([(0, 3), (1, 3), (2, 3)], testCollectionEnumerable: true);
+		source.WindowLeft(new int[4], 3, Select).AssertSequenceEqual([(0, 3), (1, 3), (2, 3), (3, 2), (4, 1)], testCollectionEnumerable: true);
+		source.WindowRight(new int[3], Select).AssertSequenceEqual([(0, 1), (0, 2), (0, 3), (1, 3), (2, 3)], testCollectionEnumerable: true);
 	}
 
 	[Fact]

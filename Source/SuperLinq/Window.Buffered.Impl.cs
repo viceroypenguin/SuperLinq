@@ -70,14 +70,7 @@ public static partial class SuperEnumerable
 			type == WindowType.Normal ? Math.Max(0, sourceCount - size + 1) : sourceCount;
 
 		protected override IEnumerable<TResult> GetEnumerable() =>
-			WindowCore(EnumerateSource(), array, size, type, projector);
-
-		private IEnumerable<TSource> EnumerateSource()
-		{
-			var count = source.Count;
-			for (var i = 0; i < count; i++)
-				yield return source[i];
-		}
+			WindowCore(source, array, size, type, projector);
 
 		protected override TResult ElementAt(int index)
 		{
