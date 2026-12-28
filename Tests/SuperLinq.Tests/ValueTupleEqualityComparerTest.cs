@@ -78,8 +78,20 @@ public sealed class ValueTupleEqualityComparerTest
 	{
 		var comparer = ValueTupleEqualityComparer.Create<int, int>(comparer1: null, comparer2: null);
 		ValueTuple<int, int> first = new(1, 2);
-		var firstHashCode = comparer.GetHashCode(first);
-		var expectedHashCode = HashCode.Combine(1.GetHashCode(), 2.GetHashCode());
-		Assert.Equal(expectedHashCode, firstHashCode);
+		Assert.Equal(first.GetHashCode(), comparer.GetHashCode(first));
+	}
+
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public void ValueTupleEqualityComparerWithTwoTypeArgsShouldGetEqualHashCodesWithCustomComparer(bool ignoreFirstCase)
+	{
+		var comparer = ValueTupleEqualityComparer.Create<string, string>(
+			ignoreFirstCase ? StringComparer.OrdinalIgnoreCase : null,
+			ignoreFirstCase ? null : StringComparer.OrdinalIgnoreCase);
+		var left = ("first", "second");
+		var right = ignoreFirstCase ? ("FIRST", "second") : ("first", "SECOND");
+		Assert.True(comparer.Equals(left, right));
+		Assert.Equal(comparer.GetHashCode(left), comparer.GetHashCode(right));
 	}
 }
