@@ -183,4 +183,111 @@ public sealed class SubsetTest
 		foreach (var (actual, expected) in result.Zip(expectedSubsets))
 			expected.AssertSequenceEqual(actual);
 	}
+
+	[Fact]
+	public void BufferedSubsetsValidateArguments()
+	{
+		var selector = BreakingReadOnlySpanFunc.Of<int, int>();
+		var source = new BreakingSequence<int>();
+
+		_ = Assert.Throws<ArgumentOutOfRangeException>("subsetSize", () => source.Subsets(-1, selector));
+		_ = Assert.Throws<ArgumentOutOfRangeException>("subsetSize", () => Array.Empty<int>().Subsets(1, selector));
+
+		using var unknownLength = TestingSequence.Of(1, 2);
+		var query = unknownLength.Subsets(3, selector);
+		_ = Assert.Throws<ArgumentOutOfRangeException>("subsetSize", () => query.Consume());
+	}
+
+	[Fact]
+	public void BufferedSubsetsProjectTheEmptySubsetOnce()
+	{
+		Array.Empty<int>().Subsets(s => s.Length).AssertSequenceEqual(0);
+		new BreakingSequence<int>().Subsets(0, s => s.Length).AssertSequenceEqual(0);
+	}
+
+	[Fact]
+	public void BufferedSubsetsProjectInSourceOrderWithinEachSize()
+	{
+		using var source = "cab".AsTestingSequence();
+		var calls = new List<string>();
+		var query = source.Subsets(s =>
+		{
+			calls.Add(s.ToString());
+			return s.Length;
+		});
+
+		Assert.Empty(calls);
+		Assert.Equal(0, source.MoveNextCallCount);
+		query.AssertSequenceEqual(0, 1, 1, 1, 2, 2, 2, 3);
+		calls.AssertSequenceEqual("", "c", "a", "b", "ca", "cb", "ab", "cab");
+	}
+
+	[Fact]
+	public void BufferedSubsetsStopWhenTheConsumerStops()
+	{
+		var calls = 0;
+		var query = "aba".Subsets(s =>
+		{
+			calls++;
+			return s.ToString();
+		});
+
+		query.Take(4).AssertSequenceEqual("", "a", "b", "a");
+		Assert.Equal(4, calls);
+	}
+
+	[Fact]
+	public void BufferedSubsetsPropagateSelectorExceptions()
+	{
+		using var source = "abca".AsTestingSequence();
+		var calls = 0;
+		var error = new TestException();
+		var query = source.Subsets(2, s => ++calls == 3 ? throw error : s.ToString());
+
+		Assert.Equal(0, source.MoveNextCallCount);
+		using var iterator = query.GetEnumerator();
+		Assert.Equal(0, calls);
+		Assert.True(iterator.MoveNext());
+		Assert.Equal("ab", iterator.Current);
+		Assert.Equal(1, calls);
+		Assert.True(iterator.MoveNext());
+		Assert.Equal("ac", iterator.Current);
+		Assert.Same(error, Assert.Throws<TestException>(() => iterator.MoveNext()));
+		Assert.Equal(3, calls);
+	}
+
+	[Fact]
+	public void BufferedSubsetsCanBeRepeatedAndInterleaved()
+	{
+		IEnumerator<string>? pending = null;
+		var query = "abc".Subsets(2, s =>
+		{
+			// Advancing another enumerator must not change the span being projected.
+			if (pending is { } other)
+			{
+				pending = null;
+				Assert.True(other.MoveNext());
+			}
+
+			return s.ToString();
+		});
+
+		using var first = query.GetEnumerator();
+		Assert.True(first.MoveNext());
+		pending = first;
+		query.AssertSequenceEqual("ab", "ac", "bc");
+		Assert.Equal("ac", first.Current);
+		Assert.True(first.MoveNext());
+		Assert.Equal("bc", first.Current);
+		query.AssertSequenceEqual("ab", "ac", "bc");
+	}
+
+	[Fact]
+	public void MaterializedSubsetsRemainIndependent()
+	{
+		var pairs = "abc".Subsets(2).ToArray();
+		pairs[0][0] = 'x';
+		pairs[1].AssertSequenceEqual('a', 'c');
+		pairs[2].AssertSequenceEqual('b', 'c');
+	}
 }
