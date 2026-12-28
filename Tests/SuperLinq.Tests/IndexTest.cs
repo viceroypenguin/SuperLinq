@@ -71,4 +71,35 @@ public sealed class IndexTest
 		Assert.Equal((18_800, 8_800), result.ElementAt(^1_200));
 #endif
 	}
+
+	[Fact]
+	public void IndexEnumeratorsAdvanceIndependently()
+	{
+		var result = SuperEnumerable.From(() => One, () => Two).Index(10);
+		using var first = result.GetEnumerator();
+		using var second = result.GetEnumerator();
+
+		Assert.True(first.MoveNext());
+		Assert.True(first.MoveNext());
+		Assert.True(second.MoveNext());
+		Assert.Equal((11, Two), first.Current);
+		Assert.Equal((10, One), second.Current);
+		Assert.False(first.MoveNext());
+		Assert.True(second.MoveNext());
+		Assert.Equal((11, Two), second.Current);
+	}
+
+	[Fact]
+	public void IndexDisposesTheSourceWhenEnumerationStopsEarly()
+	{
+		using var source = TestingSequence.Of(One, Two);
+		var result = source.Index(10);
+		using (var enumerator = result.GetEnumerator())
+		{
+			Assert.Equal(0, source.MoveNextCallCount);
+			Assert.True(enumerator.MoveNext());
+		}
+
+		Assert.True(source.IsDisposed);
+	}
 }

@@ -63,12 +63,55 @@ public static partial class SuperEnumerable
 		if (source.TryGetCollectionCount() is int)
 			return new IndexCollectionIterator<TSource>(source, startIndex);
 
-		return Core(source, startIndex);
+		return new IndexIterator<TSource>(source, startIndex);
+	}
 
-		static IEnumerable<(int index, TSource item)> Core(IEnumerable<TSource> source, int startIndex)
+	private sealed class IndexIterator<T>(
+		IEnumerable<T> source,
+		int startIndex
+	) : Iterator<(int index, T item)>
+	{
+		private IEnumerator<T>? _enumerator;
+		private int _index;
+
+		private protected override Iterator<(int index, T item)> Clone() =>
+			new IndexIterator<T>(source, startIndex);
+
+		public override bool MoveNext()
 		{
-			foreach (var item in source)
-				yield return (startIndex++, item);
+			if (_state != 1)
+				return false;
+
+			try
+			{
+				if (_enumerator is null)
+				{
+					_enumerator = source.GetEnumerator();
+					_index = startIndex;
+				}
+
+				if (_enumerator.MoveNext())
+				{
+					_current = (_index++, _enumerator.Current);
+					return true;
+				}
+			}
+			catch
+			{
+				Dispose();
+				throw;
+			}
+
+			Dispose();
+			return false;
+		}
+
+		public override void Dispose()
+		{
+			var enumerator = _enumerator;
+			_enumerator = null;
+			base.Dispose();
+			enumerator?.Dispose();
 		}
 	}
 
@@ -79,12 +122,8 @@ public static partial class SuperEnumerable
 	{
 		public override int Count => source.GetCollectionCount();
 
-		protected override IEnumerable<(int index, T item)> GetEnumerable()
-		{
-			var index = startIndex;
-			foreach (var item in source)
-				yield return (index++, item);
-		}
+		protected override IEnumerable<(int index, T item)> GetEnumerable() =>
+			new IndexIterator<T>(source, startIndex);
 	}
 
 	private sealed class IndexListIterator<T>(
