@@ -77,40 +77,25 @@ public static partial class SuperEnumerable
 		private protected override Iterator<(int index, T item)> Clone() =>
 			new IndexIterator<T>(source, startIndex);
 
-		public override bool MoveNext()
+		private protected override bool MoveNextCore()
 		{
-			if (_state != 1)
+			if (_enumerator is null)
+			{
+				_enumerator = source.GetEnumerator();
+				_index = startIndex;
+			}
+
+			if (!_enumerator.MoveNext())
 				return false;
 
-			try
-			{
-				if (_enumerator is null)
-				{
-					_enumerator = source.GetEnumerator();
-					_index = startIndex;
-				}
-
-				if (_enumerator.MoveNext())
-				{
-					_current = (_index++, _enumerator.Current);
-					return true;
-				}
-			}
-			catch
-			{
-				Dispose();
-				throw;
-			}
-
-			Dispose();
-			return false;
+			_current = (_index++, _enumerator.Current);
+			return true;
 		}
 
-		public override void Dispose()
+		private protected override void DisposeCore()
 		{
 			var enumerator = _enumerator;
 			_enumerator = null;
-			base.Dispose();
 			enumerator?.Dispose();
 		}
 	}
@@ -129,23 +114,11 @@ public static partial class SuperEnumerable
 	private sealed class IndexListIterator<T>(
 		IList<T> source,
 		int startIndex
-	) : ListIterator<(int index, T item)>
+	) : IndexedListIterator<(int index, T item)>
 	{
 		public override int Count => source.Count;
 
-		protected override IEnumerable<(int index, T item)> GetEnumerable()
-		{
-			var cnt = (uint)Count;
-			for (var i = 0; i < cnt; i++)
-				yield return (startIndex + i, source[i]);
-		}
-
-		protected override (int index, T item) ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return (startIndex + index, source[index]);
-		}
+		protected override (int index, T item) ElementAtCore(int index, int count) =>
+			(startIndex + index, source[index]);
 	}
 }

@@ -140,7 +140,7 @@ public static partial class SuperEnumerable
 			{{~ end ~}}
 	) => ZipLongest({{~ for $j in 1..$i ~}}{{ $ordinals[$j] }}, {{ end }}global::System.ValueTuple.Create);
 
-	private sealed class ZipLongestIterator<{{ for $j in 1..$i }}T{{ $j }}, {{ end }}TResult> : ListIterator<TResult>
+	private sealed class ZipLongestIterator<{{ for $j in 1..$i }}T{{ $j }}, {{ end }}TResult> : IndexedListIterator<TResult>
 	{
 		{{~ for $j in 1..$i ~}}
 		private readonly global::System.Collections.Generic.IList<T{{ $j }}> _list{{ $j }};
@@ -162,30 +162,12 @@ public static partial class SuperEnumerable
 
 		public override int Count => Max({{ for $j in 1..$i }}_list{{ $j }}.Count{{ if !for.last }}, {{ end }}{{ end }});
 
-		protected override IEnumerable<TResult> GetEnumerable()
-		{
-			var cnt = (uint)Count;
-			for (var i = 0; i < cnt; i++)
-			{
-				yield return _resultSelector(
-					{{~ for $j in 1..$i ~}}
-					i < _list{{ $j }}.Count ? _list{{ $j }}[i] : default{{ if !for.last }}, {{ end }}
-					{{~ end ~}}
-				);
-			}
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return _resultSelector(
+		protected override TResult ElementAtCore(int index, int count) =>
+			_resultSelector(
 				{{~ for $j in 1..$i ~}}
 				index < _list{{ $j }}.Count ? _list{{ $j }}[index] : default{{ if !for.last }}, {{ end }}
 				{{~ end ~}}
 			);
-		}
 	}
 
 	{{~ end ~}}

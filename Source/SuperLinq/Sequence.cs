@@ -100,26 +100,10 @@ public static partial class SuperEnumerable
 		int start,
 		int step,
 		long count
-	) : ListIterator<int>
+	) : IndexedListIterator<int>
 	{
 		public override int Count => count <= int.MaxValue ? (int)count : int.MaxValue;
 
-		protected override IEnumerable<int> GetEnumerable()
-		{
-			var value = start;
-			for (var i = 0; i < Count; i++)
-			{
-				yield return value;
-				value += step;
-			}
-		}
-
-		protected override int ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return start + (step * index);
-		}
+		protected override int ElementAtCore(int index, int count) => start + (step * index);
 	}
 }

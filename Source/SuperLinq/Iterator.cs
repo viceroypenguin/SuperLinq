@@ -18,7 +18,7 @@ public static partial class SuperEnumerable
 	{
 		private readonly int _threadId = Environment.CurrentManagedThreadId;
 
-		private protected int _state;
+		private int _state;
 		private protected T _current = default!;
 
 		public T Current => _current;
@@ -27,12 +27,38 @@ public static partial class SuperEnumerable
 
 		private protected abstract Iterator<T> Clone();
 
-		public abstract bool MoveNext();
+		private protected abstract bool MoveNextCore();
 
-		public virtual void Dispose()
+		private protected virtual void DisposeCore() { }
+
+		public bool MoveNext()
 		{
+			if (_state != 1)
+				return false;
+
+			try
+			{
+				if (MoveNextCore())
+					return true;
+			}
+			catch
+			{
+				Dispose();
+				throw;
+			}
+
+			Dispose();
+			return false;
+		}
+
+		public void Dispose()
+		{
+			if (_state == -1)
+				return;
+
 			_current = default!;
 			_state = -1;
+			DisposeCore();
 		}
 
 		public IEnumerator<T> GetEnumerator()
@@ -41,6 +67,7 @@ public static partial class SuperEnumerable
 			var enumerator = _state == 0 && _threadId == Environment.CurrentManagedThreadId
 				? this
 				: Clone();
+			enumerator._current = default!;
 			enumerator._state = 1;
 			return enumerator;
 		}

@@ -135,22 +135,13 @@ public static partial class SuperEnumerable
 		IList<TSource> source,
 		TSource value,
 		Index index
-	) : ListIterator<TSource>
+	) : IndexedListIterator<TSource>
 	{
 		private readonly IList<TSource> _source = source;
 		private readonly TSource _value = value;
 		private readonly Index _index = index;
 
 		public override int Count => _source.Count;
-
-		protected override IEnumerable<TSource> GetEnumerable()
-		{
-			var cnt = (uint)_source.Count;
-			var idx = _index.GetOffset(_source.Count);
-
-			for (var i = 0; i < cnt; i++)
-				yield return i == idx ? _value : _source[i];
-		}
 
 		public override void CopyTo(TSource[] array, int arrayIndex)
 		{
@@ -165,15 +156,10 @@ public static partial class SuperEnumerable
 				array[arrayIndex + idx] = _value;
 		}
 
-		protected override TSource ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return index == _index.GetOffset(_source.Count)
+		protected override TSource ElementAtCore(int index, int count) =>
+			index == _index.GetOffset(count)
 				? _value
 				: _source[index];
-		}
 	}
 }
 

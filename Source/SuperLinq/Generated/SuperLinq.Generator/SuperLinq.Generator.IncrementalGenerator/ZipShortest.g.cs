@@ -118,7 +118,7 @@ public static partial class SuperEnumerable
 			global::System.Collections.Generic.IEnumerable<TSecond> second
 	) => ZipShortest(first, second, global::System.ValueTuple.Create);
 
-	private sealed class ZipShortestIterator<T1, T2, TResult> : ListIterator<TResult>
+	private sealed class ZipShortestIterator<T1, T2, TResult> : IndexedListIterator<TResult>
 	{
 		private readonly global::System.Collections.Generic.IList<T1> _list1;
 		private readonly global::System.Collections.Generic.IList<T2> _list2;
@@ -137,28 +137,11 @@ public static partial class SuperEnumerable
 
 		public override int Count => Min(_list1.Count, _list2.Count);
 
-		protected override IEnumerable<TResult> GetEnumerable()
-		{
-			var cnt = (uint)Count;
-			for (var i = 0; i < cnt; i++)
-			{
-				yield return _resultSelector(
-					_list1[i], 
-					_list2[i]
-				);
-			}
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return _resultSelector(
+		protected override TResult ElementAtCore(int index, int count) =>
+			_resultSelector(
 				_list1[index], 
 				_list2[index]
 			);
-		}
 	}
 
 	/// <summary>
@@ -297,7 +280,7 @@ public static partial class SuperEnumerable
 			global::System.Collections.Generic.IEnumerable<TThird> third
 	) => ZipShortest(first, second, third, global::System.ValueTuple.Create);
 
-	private sealed class ZipShortestIterator<T1, T2, T3, TResult> : ListIterator<TResult>
+	private sealed class ZipShortestIterator<T1, T2, T3, TResult> : IndexedListIterator<TResult>
 	{
 		private readonly global::System.Collections.Generic.IList<T1> _list1;
 		private readonly global::System.Collections.Generic.IList<T2> _list2;
@@ -319,30 +302,12 @@ public static partial class SuperEnumerable
 
 		public override int Count => Min(_list1.Count, _list2.Count, _list3.Count);
 
-		protected override IEnumerable<TResult> GetEnumerable()
-		{
-			var cnt = (uint)Count;
-			for (var i = 0; i < cnt; i++)
-			{
-				yield return _resultSelector(
-					_list1[i], 
-					_list2[i], 
-					_list3[i]
-				);
-			}
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return _resultSelector(
+		protected override TResult ElementAtCore(int index, int count) =>
+			_resultSelector(
 				_list1[index], 
 				_list2[index], 
 				_list3[index]
 			);
-		}
 	}
 
 	/// <summary>
@@ -503,7 +468,7 @@ public static partial class SuperEnumerable
 			global::System.Collections.Generic.IEnumerable<TFourth> fourth
 	) => ZipShortest(first, second, third, fourth, global::System.ValueTuple.Create);
 
-	private sealed class ZipShortestIterator<T1, T2, T3, T4, TResult> : ListIterator<TResult>
+	private sealed class ZipShortestIterator<T1, T2, T3, T4, TResult> : IndexedListIterator<TResult>
 	{
 		private readonly global::System.Collections.Generic.IList<T1> _list1;
 		private readonly global::System.Collections.Generic.IList<T2> _list2;
@@ -528,32 +493,13 @@ public static partial class SuperEnumerable
 
 		public override int Count => Min(_list1.Count, _list2.Count, _list3.Count, _list4.Count);
 
-		protected override IEnumerable<TResult> GetEnumerable()
-		{
-			var cnt = (uint)Count;
-			for (var i = 0; i < cnt; i++)
-			{
-				yield return _resultSelector(
-					_list1[i], 
-					_list2[i], 
-					_list3[i], 
-					_list4[i]
-				);
-			}
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return _resultSelector(
+		protected override TResult ElementAtCore(int index, int count) =>
+			_resultSelector(
 				_list1[index], 
 				_list2[index], 
 				_list3[index], 
 				_list4[index]
 			);
-		}
 	}
 
 }

@@ -53,26 +53,12 @@ public static partial class SuperEnumerable
 	private sealed class ZipMapIterator<TSource, TResult>(
 		IList<TSource> source,
 		Func<TSource, TResult> selector
-	) : ListIterator<(TSource, TResult)>
+	) : IndexedListIterator<(TSource, TResult)>
 	{
 		public override int Count => source.Count;
 
-		protected override IEnumerable<(TSource, TResult)> GetEnumerable()
+		protected override (TSource, TResult) ElementAtCore(int index, int count)
 		{
-			var src = source;
-			var cnt = (uint)src.Count;
-			for (var i = 0; i < cnt; i++)
-			{
-				var el = src[i];
-				yield return (el, selector(el));
-			}
-		}
-
-		protected override (TSource, TResult) ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
 			var el = source[index];
 			return (el, selector(el));
 		}

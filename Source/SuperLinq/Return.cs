@@ -1,5 +1,3 @@
-using System.Collections;
-
 namespace SuperLinq;
 
 public partial class SuperEnumerable
@@ -21,8 +19,10 @@ public partial class SuperEnumerable
 
 	private sealed class SingleElementList<T>(
 		T item
-	) : IList<T>, IReadOnlyList<T>
+	) : Iterator<T>, IList<T>, IReadOnlyList<T>
 	{
+		private bool _returned;
+
 		public int Count => 1;
 		public bool IsReadOnly => true;
 
@@ -32,12 +32,17 @@ public partial class SuperEnumerable
 			set => throw ReadOnlyException();
 		}
 
-		public IEnumerator<T> GetEnumerator()
-		{
-			yield return item;
-		}
+		private protected override Iterator<T> Clone() => new SingleElementList<T>(item);
 
-		IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+		private protected override bool MoveNextCore()
+		{
+			if (_returned)
+				return false;
+
+			_returned = true;
+			_current = item;
+			return true;
+		}
 
 		public int IndexOf(T item) => Contains(item) ? 0 : -1;
 		public bool Contains(T item1) => EqualityComparer<T>.Default.Equals(item, item1);
