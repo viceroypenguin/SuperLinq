@@ -107,7 +107,7 @@ public sealed class NullArgumentTest
 			}
 
 			if (constraints.Length == 1)
-				return constraints.Single();
+				return constraints[0] == typeof(ValueType) ? typeof(int) : constraints[0];
 
 			if (constraints
 					.Select(c => c.GetGenericTypeDefinition())
