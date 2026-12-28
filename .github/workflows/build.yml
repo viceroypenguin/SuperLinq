@@ -65,3 +65,15 @@ jobs:
       uses: coverallsapp/github-action@v2
       with:
         files: ${{ steps.glob.outputs.paths }}
+        flag-name: ${{ matrix.os }}
+        parallel: true
+
+  coveralls-finish:
+    needs: build
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+    - name: Finish Coveralls build
+      uses: coverallsapp/github-action@v2
+      with:
+        parallel-finished: true
