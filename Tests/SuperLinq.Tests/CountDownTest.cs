@@ -72,6 +72,8 @@ public sealed class CountDownTest
 
 		Assert.Equal((10, default), result.ElementAt(10));
 		Assert.Equal((50, default), result.ElementAt(50));
+		Assert.Equal((9_979, default), result.ElementAt(9_979));
+		Assert.Equal((9_980, 19), result.ElementAt(9_980));
 #if !NO_INDEX
 		Assert.Equal((9_995, 4), result.ElementAt(^5));
 #endif

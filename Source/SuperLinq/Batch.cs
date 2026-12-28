@@ -89,45 +89,26 @@ public static partial class SuperEnumerable
 	private sealed class BatchIterator<T>(
 		IList<T> source,
 		int size
-	) : ListIterator<IList<T>>
+	) : IndexedListIterator<IList<T>>
 	{
-		public override int Count => source.Count == 0 ? 0 : ((source.Count - 1) / size) + 1;
-
-		protected override IEnumerable<IList<T>> GetEnumerable()
+		public override int Count
 		{
-			var sourceIndex = 0;
-			var count = (uint)source.Count;
-			while (sourceIndex + size - 1 < count)
+			get
 			{
-				var window = new T[size];
-				for (var i = 0; i < size && sourceIndex < count; sourceIndex++, i++)
-					window[i] = source[sourceIndex];
-
-				yield return window;
-			}
-
-			if (sourceIndex < count)
-			{
-				var window = new T[count - sourceIndex];
-				for (var j = 0; sourceIndex < count; sourceIndex++, j++)
-					window[j] = source[sourceIndex];
-
-				yield return window;
+				var sourceCount = source.Count;
+				return sourceCount == 0 ? 0 : ((sourceCount - 1) / size) + 1;
 			}
 		}
 
-		protected override IList<T> ElementAt(int index)
+		protected override IList<T> ElementAtCore(int index, int count)
 		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
 			var start = index * size;
-			var max = (uint)Math.Min(source.Count, start + size);
-			var arr = new T[Math.Min(size, max - start)];
-			for (int i = 0, j = start; i < size && j < max; i++, j++)
-				arr[i] = source[j];
+			var length = index == count - 1 ? Math.Min(size, source.Count - start) : size;
+			var batch = new T[length];
+			for (var i = 0; i < length; i++)
+				batch[i] = source[start + i];
 
-			return arr;
+			return batch;
 		}
 	}
 }

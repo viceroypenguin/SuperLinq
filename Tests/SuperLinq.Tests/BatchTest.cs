@@ -302,6 +302,15 @@ public sealed class BatchTest
 	}
 
 	[Fact]
+	public void BatchCanIndexTheFinalPartialBatchOfAVeryLargeList()
+	{
+		var source = SuperEnumerable.Range(0, int.MaxValue, 1);
+		var batches = Assert.IsAssignableFrom<IList<IList<int>>>(source.Batch(2));
+
+		batches[int.MaxValue / 2].AssertSequenceEqual(int.MaxValue - 1);
+	}
+
+	[Fact]
 	public void BufferedBatchCanCountAndIndexAListWithoutEnumeratingIt()
 	{
 		using var source = Enumerable.Range(0, 5).AsBreakingList();

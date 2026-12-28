@@ -159,29 +159,13 @@ public static partial class SuperEnumerable
 		int offset,
 		TSource defaultLagValue,
 		Func<TSource, TSource, TResult> resultSelector
-	) : ListIterator<TResult>
+	) : IndexedListIterator<TResult>
 	{
 		public override int Count => source.Count;
 
-		protected override IEnumerable<TResult> GetEnumerable()
-		{
-			var cnt = (uint)source.Count;
-			for (var i = 0; i < cnt; i++)
-			{
-				yield return resultSelector(
-					source[i],
-					i < offset ? defaultLagValue : source[i - offset]);
-			}
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return resultSelector(
+		protected override TResult ElementAtCore(int index, int count) =>
+			resultSelector(
 				source[index],
 				index < offset ? defaultLagValue : source[index - offset]);
-		}
 	}
 }

@@ -106,54 +106,36 @@ public static partial class SuperEnumerable
 		/// <summary>
 		/// Gets the number of elements in the source collection after excluding the specified portion of elements.
 		/// </summary>
-		public override int Count =>
-			source.Count < startIndex ? source.Count :
-			source.Count < startIndex + count ? startIndex :
-			source.Count - count;
+		public override int Count => GetCountAfterExclusion(source.Count, startIndex, count);
 
 		/// <inheritdoc cref="IEnumerable{T}" />
 		protected override IEnumerable<T> GetEnumerable() =>
 			ExcludeCore(source, startIndex, count);
 	}
 
-	private sealed class ExcludeListIterator<T>(IList<T> source, int startIndex, int count)
-		: ListIterator<T>
+	private sealed class ExcludeListIterator<T>(IList<T> source, int startIndex, int excludedCount)
+		: IndexedListIterator<T>
 	{
 		/// <summary>
 		/// Gets the number of elements in the source collection after excluding the specified portion of elements.
 		/// </summary>
-		public override int Count =>
-			source.Count < startIndex ? source.Count :
-			source.Count < startIndex + count ? startIndex :
-			source.Count - count;
+		public override int Count => GetCountAfterExclusion(source.Count, startIndex, excludedCount);
 
 		/// <inheritdoc cref="IEnumerable{T}" />
-		protected override IEnumerable<T> GetEnumerable()
-		{
-			var cnt = (uint)source.Count;
-			for (var i = 0; i < cnt && i < startIndex; i++)
-				yield return source[i];
+		protected override T ElementAtCore(int index, int count) =>
+			source[index < startIndex ? index : index + excludedCount];
+	}
 
-			for (var i = startIndex + count; i < cnt; i++)
-				yield return source[i];
-		}
-
-		/// <inheritdoc cref="IEnumerable{T}"/>
-		protected override T ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return index < startIndex
-				? source[index]
-				: source[index + count];
-		}
+	private static int GetCountAfterExclusion(int sourceCount, int startIndex, int count)
+	{
+		var availableCount = Math.Max(0, sourceCount - startIndex);
+		return sourceCount - Math.Min(count, availableCount);
 	}
 
 	private static IEnumerable<T> ExcludeCore<T>(IEnumerable<T> sequence, int startIndex, int count)
 	{
-		var index = 0;
-		var endIndex = startIndex + count;
+		var index = 0L;
+		var endIndex = (long)startIndex + count;
 
 		foreach (var item in sequence)
 		{

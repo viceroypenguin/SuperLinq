@@ -128,40 +128,16 @@ public static partial class SuperEnumerable
 
 	private sealed class CountDownListIterator<TSource, TResult>(
 		IList<TSource> source,
-		int count,
+		int tailCount,
 		Func<TSource, int?, TResult> resultSelector
-	) : ListIterator<TResult>
+	) : IndexedListIterator<TResult>
 	{
 		public override int Count => source.Count;
 
-		protected override IEnumerable<TResult> GetEnumerable()
+		protected override TResult ElementAtCore(int index, int count)
 		{
-			var cnt = (uint)source.Count - count;
-			var i = 0;
-			for (; i < cnt; i++)
-			{
-				yield return resultSelector(
-					source[i],
-					null);
-			}
-
-			cnt = (uint)source.Count;
-			for (; i < cnt; i++)
-			{
-				yield return resultSelector(
-					source[i],
-					(int)cnt - i - 1);
-			}
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return resultSelector(
-				source[index],
-				source.Count - index < count ? source.Count - index - 1 : null);
+			var remaining = count - index;
+			return resultSelector(source[index], remaining <= tailCount ? remaining - 1 : null);
 		}
 	}
 }

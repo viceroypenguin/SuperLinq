@@ -71,4 +71,55 @@ public sealed class IndexTest
 		Assert.Equal((18_800, 8_800), result.ElementAt(^1_200));
 #endif
 	}
+
+	[Fact]
+	public void IndexEnumeratorsAdvanceIndependently()
+	{
+		AssertIndependent(SuperEnumerable.From(() => One, () => Two));
+		AssertIndependent(new LinkedList<string>([One, Two]));
+		string[] list = [One, Two];
+		AssertIndependent(list);
+
+		static void AssertIndependent(IEnumerable<string> source)
+		{
+			var result = source.Index(10);
+			using var first = result.GetEnumerator();
+			Assert.True(first.MoveNext());
+			Assert.True(first.MoveNext());
+
+			using var second = result.GetEnumerator();
+			Assert.True(second.MoveNext());
+			Assert.Equal((11, Two), first.Current);
+			Assert.Equal((10, One), second.Current);
+			Assert.False(first.MoveNext());
+			Assert.True(second.MoveNext());
+			Assert.Equal((11, Two), second.Current);
+		}
+	}
+
+	[Fact]
+	public void IndexDisposesTheSourceWhenEnumerationStopsEarly()
+	{
+		using var source = new[] { One, Two }.AsTestingCollection();
+		var result = source.Index(10);
+		using (var enumerator = result.GetEnumerator())
+		{
+			Assert.Equal(0, source.MoveNextCallCount);
+			Assert.True(enumerator.MoveNext());
+		}
+
+		Assert.True(source.IsDisposed);
+	}
+
+	[Fact]
+	public void IndexDisposesTheSourceWhenEnumerationThrows()
+	{
+		using var source = SeqExceptionAt(2).AsTestingSequence();
+		using var enumerator = source.Index(10).GetEnumerator();
+
+		Assert.True(enumerator.MoveNext());
+		_ = Assert.Throws<TestException>(() => enumerator.MoveNext());
+		Assert.True(source.IsDisposed);
+		Assert.False(enumerator.MoveNext());
+	}
 }

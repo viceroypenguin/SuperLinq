@@ -63,12 +63,40 @@ public static partial class SuperEnumerable
 		if (source.TryGetCollectionCount() is int)
 			return new IndexCollectionIterator<TSource>(source, startIndex);
 
-		return Core(source, startIndex);
+		return new IndexIterator<TSource>(source, startIndex);
+	}
 
-		static IEnumerable<(int index, TSource item)> Core(IEnumerable<TSource> source, int startIndex)
+	private sealed class IndexIterator<T>(
+		IEnumerable<T> source,
+		int startIndex
+	) : Iterator<(int index, T item)>
+	{
+		private IEnumerator<T>? _enumerator;
+		private int _index;
+
+		private protected override Iterator<(int index, T item)> Clone() =>
+			new IndexIterator<T>(source, startIndex);
+
+		private protected override bool MoveNextCore()
 		{
-			foreach (var item in source)
-				yield return (startIndex++, item);
+			if (_enumerator is null)
+			{
+				_enumerator = source.GetEnumerator();
+				_index = startIndex;
+			}
+
+			if (!_enumerator.MoveNext())
+				return false;
+
+			_current = (_index++, _enumerator.Current);
+			return true;
+		}
+
+		private protected override void DisposeCore()
+		{
+			var enumerator = _enumerator;
+			_enumerator = null;
+			enumerator?.Dispose();
 		}
 	}
 
@@ -79,34 +107,18 @@ public static partial class SuperEnumerable
 	{
 		public override int Count => source.GetCollectionCount();
 
-		protected override IEnumerable<(int index, T item)> GetEnumerable()
-		{
-			var index = startIndex;
-			foreach (var item in source)
-				yield return (index++, item);
-		}
+		protected override IEnumerable<(int index, T item)> GetEnumerable() =>
+			new IndexIterator<T>(source, startIndex);
 	}
 
 	private sealed class IndexListIterator<T>(
 		IList<T> source,
 		int startIndex
-	) : ListIterator<(int index, T item)>
+	) : IndexedListIterator<(int index, T item)>
 	{
 		public override int Count => source.Count;
 
-		protected override IEnumerable<(int index, T item)> GetEnumerable()
-		{
-			var cnt = (uint)Count;
-			for (var i = 0; i < cnt; i++)
-				yield return (startIndex + i, source[i]);
-		}
-
-		protected override (int index, T item) ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return (startIndex + index, source[index]);
-		}
+		protected override (int index, T item) ElementAtCore(int index, int count) =>
+			(startIndex + index, source[index]);
 	}
 }

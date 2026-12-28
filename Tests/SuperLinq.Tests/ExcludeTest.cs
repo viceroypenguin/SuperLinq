@@ -43,6 +43,14 @@ public sealed class ExcludeTests
 
 	[Theory]
 	[MemberData(nameof(GetIntSequences))]
+	public void ExcludeClipsARangeThatExtendsBeyondInt32Max(IDisposableEnumerable<int> seq)
+	{
+		using (seq)
+			seq.Exclude(1, int.MaxValue).AssertSequenceEqual(1);
+	}
+
+	[Theory]
+	[MemberData(nameof(GetIntSequences))]
 	public void TestExcludeSequenceHead(IDisposableEnumerable<int> seq)
 	{
 		using (seq)

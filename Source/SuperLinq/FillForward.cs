@@ -58,9 +58,10 @@ public static partial class SuperEnumerable
 		ArgumentNullException.ThrowIfNull(source);
 		ArgumentNullException.ThrowIfNull(predicate);
 
-		return source is ICollection<T> coll
-			? new FillForwardCollection<T>(coll, predicate, fillSelector: default)
-			: FillForwardCore(source, predicate, fillSelector: default);
+		if (source is ICollection<T> coll)
+			return new FillForwardCollection<T>(coll, predicate, fillSelector: default);
+
+		return FillForwardCore(source, predicate, fillSelector: default);
 	}
 
 	/// <summary>
@@ -99,9 +100,10 @@ public static partial class SuperEnumerable
 		ArgumentNullException.ThrowIfNull(predicate);
 		ArgumentNullException.ThrowIfNull(fillSelector);
 
-		return source is ICollection<T> coll
-			? new FillForwardCollection<T>(coll, predicate, fillSelector)
-			: FillForwardCore(source, predicate, fillSelector);
+		if (source is ICollection<T> coll)
+			return new FillForwardCollection<T>(coll, predicate, fillSelector);
+
+		return FillForwardCore(source, predicate, fillSelector);
 	}
 
 	private static IEnumerable<T> FillForwardCore<T>(IEnumerable<T> source, Func<T, bool> predicate, Func<T, T, T>? fillSelector)

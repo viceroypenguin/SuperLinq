@@ -92,36 +92,11 @@ public static partial class SuperEnumerable
 	private sealed class TagFirstLastIterator<TSource, TResult>(
 		IList<TSource> source,
 		Func<TSource, bool, bool, TResult> resultSelector
-	) : ListIterator<TResult>
+	) : IndexedListIterator<TResult>
 	{
 		public override int Count => source.Count;
 
-		protected override IEnumerable<TResult> GetEnumerable()
-		{
-			if (source.Count <= 1)
-			{
-				if (source.Count == 1)
-					yield return resultSelector(source[0], true, true);
-
-				yield break;
-			}
-
-			yield return resultSelector(source[0], true, false);
-
-			var cnt = (uint)source.Count - 1;
-
-			for (var i = 1; i < cnt; i++)
-				yield return resultSelector(source[i], false, false);
-
-			yield return resultSelector(source[^1], false, true);
-		}
-
-		protected override TResult ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return resultSelector(source[index], index == 0, index == source.Count - 1);
-		}
+		protected override TResult ElementAtCore(int index, int count) =>
+			resultSelector(source[index], index == 0, index == count - 1);
 	}
 }

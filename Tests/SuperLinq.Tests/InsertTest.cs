@@ -111,6 +111,21 @@ public sealed class InsertTest
 	}
 
 	[Fact]
+	public void InsertThrowsWhenTheCombinedCountOverflows()
+	{
+		var source = SuperEnumerable.Range(0, int.MaxValue, 1);
+		var inserted = new[] { -1 };
+		var list = Assert.IsAssignableFrom<IList<int>>(source.Insert(inserted, 0));
+
+		_ = Assert.Throws<OverflowException>(() => list.Count);
+		using var enumerator = list.GetEnumerator();
+		_ = Assert.Throws<OverflowException>(() => enumerator.MoveNext());
+
+		var collection = Assert.IsAssignableFrom<ICollection<int>>(source.Insert(new LinkedList<int>(inserted), 0));
+		_ = Assert.Throws<OverflowException>(() => collection.Count);
+	}
+
+	[Fact]
 	public void InsertListFromStartBehavior()
 	{
 		using var seq1 = Enumerable.Range(0, 10_000).AsBreakingList();
