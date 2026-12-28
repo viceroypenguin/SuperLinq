@@ -164,10 +164,13 @@ public static partial class SuperEnumerable
 		IEnumerable<TSource> source,
 		TSource[]? array,
 		int size,
-		ReadOnlySpanFunc<TSource, TResult> resultSelector) =>
-		size > 0 && source is IList<TSource> list
-			? new BufferedBatchIterator<TSource, TResult>(list, array, size, resultSelector)
-			: BatchCore(source, array, size, resultSelector);
+		ReadOnlySpanFunc<TSource, TResult> resultSelector)
+	{
+		if (size > 0 && source is IList<TSource> list)
+			return new BufferedBatchIterator<TSource, TResult>(list, array, size, resultSelector);
+
+		return BatchCore(source, array, size, resultSelector);
+	}
 
 	private static IEnumerable<TResult> BatchCore<TSource, TResult>(
 		IEnumerable<TSource> source,

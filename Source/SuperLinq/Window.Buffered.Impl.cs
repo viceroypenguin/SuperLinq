@@ -14,10 +14,13 @@ public static partial class SuperEnumerable
 		TSource[]? array,
 		int size,
 		WindowType type,
-		ReadOnlySpanFunc<TSource, TResult> projector) =>
-		size > 0 && source is IList<TSource> list
-			? new BufferedWindowIterator<TSource, TResult>(list, array, size, type, projector)
-			: WindowCore(source, array, size, type, projector);
+		ReadOnlySpanFunc<TSource, TResult> projector)
+	{
+		if (size > 0 && source is IList<TSource> list)
+			return new BufferedWindowIterator<TSource, TResult>(list, array, size, type, projector);
+
+		return WindowCore(source, array, size, type, projector);
+	}
 
 	private static IEnumerable<TResult> WindowCore<TSource, TResult>(
 		IEnumerable<TSource> source,
