@@ -67,10 +67,9 @@ public static class ValueTupleEqualityComparer
 	public static IEqualityComparer<(T1, T2)> Create<T1, T2>(
 			IEqualityComparer<T1>? comparer1,
 			IEqualityComparer<T2>? comparer2) =>
-		new ItemEqualityComparer<T1, T2>(
-			comparer1,
-			comparer2
-		);
+		comparer1 is null && comparer2 is null
+			? EqualityComparer<(T1, T2)>.Default
+			: new ItemEqualityComparer<T1, T2>(comparer1, comparer2);
 
 	private sealed class ItemEqualityComparer<T1, T2>(
 		IEqualityComparer<T1>? comparer1,
