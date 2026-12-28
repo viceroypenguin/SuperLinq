@@ -104,7 +104,7 @@ public static partial class SuperEnumerable
 	private sealed class AssertCountListIterator<T>(
 		IList<T> source,
 		int count
-	) : ListIterator<T>
+	) : IndexedListIterator<T>
 	{
 		public override int Count
 		{
@@ -113,14 +113,6 @@ public static partial class SuperEnumerable
 				AssertSequenceCount(count, source.Count);
 				return count;
 			}
-		}
-
-		protected override IEnumerable<T> GetEnumerable()
-		{
-			AssertSequenceCount(count, source.Count);
-
-			for (var i = 0; i < (uint)source.Count; i++)
-				yield return source[i];
 		}
 
 		public override void CopyTo(T[] array, int arrayIndex)
@@ -132,12 +124,6 @@ public static partial class SuperEnumerable
 			source.CopyTo(array, arrayIndex);
 		}
 
-		protected override T ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return source[index];
-		}
+		protected override T ElementAtCore(int index, int count) => source[index];
 	}
 }

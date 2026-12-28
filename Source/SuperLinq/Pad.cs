@@ -153,20 +153,9 @@ public static partial class SuperEnumerable
 	private sealed class PadListIterator<T>(
 		IList<T> source,
 		int width, Func<int, T> paddingSelector
-	) : ListIterator<T>
+	) : IndexedListIterator<T>
 	{
 		public override int Count => Math.Max(source.Count, width);
-
-		protected override IEnumerable<T> GetEnumerable()
-		{
-			var src = source;
-			var cnt = (uint)src.Count;
-			for (var i = 0; i < cnt; i++)
-				yield return src[i];
-
-			for (var i = (int)cnt; i < width; i++)
-				yield return paddingSelector(i);
-		}
 
 		public override void CopyTo(T[] array, int arrayIndex)
 		{
@@ -180,14 +169,9 @@ public static partial class SuperEnumerable
 				array[arrayIndex + i] = paddingSelector(i);
 		}
 
-		protected override T ElementAt(int index)
-		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			return index < source.Count
+		protected override T ElementAtCore(int index, int count) =>
+			index < source.Count
 				? source[index]
 				: paddingSelector(index);
-		}
 	}
 }

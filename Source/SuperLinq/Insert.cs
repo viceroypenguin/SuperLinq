@@ -167,7 +167,7 @@ public static partial class SuperEnumerable
 				ArgumentOutOfRangeException.ThrowIfNegative(idx, nameof(index));
 				ArgumentOutOfRangeException.ThrowIfGreaterThan(idx, fCount, nameof(index));
 
-				return fCount + second.GetCollectionCount();
+				return checked(fCount + second.GetCollectionCount());
 			}
 		}
 
@@ -202,7 +202,7 @@ public static partial class SuperEnumerable
 		IList<T> first,
 		IList<T> second,
 		Index index
-	) : ListIterator<T>
+	) : IndexedListIterator<T>
 	{
 		private readonly IList<T> _first = first;
 		private readonly IList<T> _second = second;
@@ -212,30 +212,13 @@ public static partial class SuperEnumerable
 		{
 			get
 			{
-				var idx = _index.GetOffset(_first.Count);
+				var firstCount = _first.Count;
+				var idx = _index.GetOffset(firstCount);
 				ArgumentOutOfRangeException.ThrowIfNegative(idx, nameof(index));
-				ArgumentOutOfRangeException.ThrowIfGreaterThan(idx, _first.Count, nameof(index));
+				ArgumentOutOfRangeException.ThrowIfGreaterThan(idx, firstCount, nameof(index));
 
-				return _first.Count + _second.Count;
+				return checked(firstCount + _second.Count);
 			}
-		}
-
-		protected override IEnumerable<T> GetEnumerable()
-		{
-			var idx = _index.GetOffset(_first.Count);
-			ArgumentOutOfRangeException.ThrowIfNegative(idx, nameof(index));
-			ArgumentOutOfRangeException.ThrowIfGreaterThan(idx, _first.Count, nameof(index));
-
-			for (var i = 0; i < (uint)idx; i++)
-				yield return _first[i];
-
-			var cnt = (uint)_second.Count;
-			for (var j = 0; j < cnt; j++)
-				yield return _second[j];
-
-			cnt = (uint)_first.Count;
-			for (var i = idx; i < cnt; i++)
-				yield return _first[i];
 		}
 
 		public override void CopyTo(T[] array, int arrayIndex)
@@ -254,22 +237,17 @@ public static partial class SuperEnumerable
 			_second.CopyTo(array, arrayIndex + idx);
 		}
 
-		protected override T ElementAt(int index)
+		protected override T ElementAtCore(int index, int count)
 		{
-			ArgumentOutOfRangeException.ThrowIfNegative(index);
-			ArgumentOutOfRangeException.ThrowIfGreaterThanOrEqual(index, Count);
-
-			var idx = _index.GetOffset(_first.Count);
-			ArgumentOutOfRangeException.ThrowIfNegative(idx, nameof(index));
-			ArgumentOutOfRangeException.ThrowIfGreaterThan(idx, _first.Count, nameof(index));
-
-			if (index < idx)
+			var firstCount = _first.Count;
+			var start = _index.GetOffset(firstCount);
+			if (index < start)
 				return _first[index];
 
-			if (index < idx + _second.Count)
-				return _second[index - idx];
-
-			return _first[index - _second.Count];
+			var insertedCount = count - firstCount;
+			return index - start < insertedCount
+				? _second[index - start]
+				: _first[index - insertedCount];
 		}
 	}
 }
