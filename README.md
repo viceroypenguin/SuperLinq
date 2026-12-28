@@ -296,10 +296,14 @@ Element operations return or find the index of a single, specific element from a
 | -----------        | --- | --- | --- |
 | ElementAt			 | Returns the element at a specified index in a collection. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.ElementAt.html) | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.Async.AsyncSuperEnumerable.ElementAt.html) |
 | ElementAtOrDefault | Returns the element at a specified index in a collection or a default value if the index is out of range. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.ElementAtOrDefault.html) | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.Async.AsyncSuperEnumerable.ElementAtOrDefault.html) |
+| ElementAtOrNull    | Returns the value at an index, or `null` when the index is out of range. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.ElementAtOrNull.html) | |
 | FindIndex			 | Returns the index of the first element that satisfies a given criteria. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.FindIndex.html) | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.Async.AsyncSuperEnumerable.FindIndex.html) |
 | FindLastIndex		 | Returns the index of the last element that satisfies a given criteria.  | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.FindLastIndex.html) | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.Async.AsyncSuperEnumerable.FindLastIndex.html) |
+| FirstOrNull        | Returns the first matching value, or `null` when there is no match. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.FirstOrNull.html) | |
 | IndexOf			 | Returns the first index of the element. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.IndexOf.html) | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.Async.AsyncSuperEnumerable.IndexOf.html) |
 | LastIndexOf		 | Returns the last index of the element.  | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.LastIndexOf.html) | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.Async.AsyncSuperEnumerable.LastIndexOf.html) |
+| LastOrNull         | Returns the last matching value, or `null` when there is no match. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.LastOrNull.html) | |
+| SingleOrNull       | Returns the only matching value, or `null` when there is no match. | [link](https://viceroypenguin.github.io/SuperLinq/api/SuperLinq.SuperEnumerable.SingleOrNull.html) | |
 
 </details>
 
