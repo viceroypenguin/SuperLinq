@@ -121,22 +121,27 @@ public static partial class SuperEnumerable
 
 	private static IEnumerable<T> MoveFromEnd<T>(IEnumerable<T> source, Range range, Index to)
 	{
-		var result = source.TryGetCollectionCount() is int count
-			? MoveWithCount(source, range, to, count, prefixLength: 0)
-			: (range.Start.IsFromEnd, range.End.IsFromEnd, to.IsFromEnd) switch
-			{
-				(false, false, true) => MoveFixedRangeToEnd(source, range, to.Value),
-				(false, true, false) when to.Value < range.Start.Value =>
-					MoveRangeEarlier(source, range.Start.Value, range.End.Value, to.Value),
-				(false, true, false) when range.End.Value == 0 => source,
-				_ => MoveWithBufferedSuffix(source, range, to),
-			};
+		if (source is ICollection<T> or System.Collections.ICollection)
+			return MoveWithCount(source, range, to);
 
-		foreach (var item in result)
+		// LINQ iterators can also supply a count. Check for it inside the selected iterator.
+		return (range.Start.IsFromEnd, range.End.IsFromEnd, to.IsFromEnd) switch
+		{
+			(false, false, true) => MoveFixedRangeToEnd(source, range, to),
+			(false, true, false) when to.Value < range.Start.Value => MoveRangeEarlier(source, range, to),
+			(false, true, false) when range.End.Value == 0 => source,
+			_ => MoveWithBufferedSuffix(source, range, to),
+		};
+	}
+
+	private static IEnumerable<T> MoveWithCount<T>(IEnumerable<T> source, Range range, Index to)
+	{
+		var count = source.GetCollectionCount();
+		foreach (var item in MoveWithKnownCount(source, range, to, count, prefixLength: 0))
 			yield return item;
 	}
 
-	private static IEnumerable<T> MoveWithCount<T>(IEnumerable<T> source, Range range, Index to, int count, long prefixLength)
+	private static IEnumerable<T> MoveWithKnownCount<T>(IEnumerable<T> source, Range range, Index to, int count, long prefixLength)
 	{
 		var start = Resolve(range.Start);
 		var end = Resolve(range.End);
@@ -154,15 +159,23 @@ public static partial class SuperEnumerable
 			: (int)Math.Clamp(index.Value - prefixLength, 0, count);
 	}
 
-	private static IEnumerable<T> MoveFixedRangeToEnd<T>(IEnumerable<T> source, Range range, int destinationFromEnd)
+	private static IEnumerable<T> MoveFixedRangeToEnd<T>(IEnumerable<T> source, Range range, Index to)
 	{
+		if (source.TryGetCollectionCount() is int count)
+		{
+			foreach (var item in MoveWithKnownCount(source, range, to, count, prefixLength: 0))
+				yield return item;
+
+			yield break;
+		}
+
 		var tail = new Queue<T>();
 		var moved = new List<T>();
 		var index = 0;
 		foreach (var item in source)
 		{
 			tail.Enqueue(item);
-			if (tail.Count <= destinationFromEnd)
+			if (tail.Count <= to.Value)
 				continue;
 
 			// The dequeued item is before the destination for every possible remaining source length.
@@ -180,20 +193,28 @@ public static partial class SuperEnumerable
 			yield return item;
 
 		// If the source ended early, some or all of the range may still be in the tail.
-		foreach (var item in MoveWithCount(tail, range, System.Index.Start, tail.Count, index))
+		foreach (var item in MoveWithKnownCount(tail, range, System.Index.Start, tail.Count, index))
 			yield return item;
 	}
 
-	private static IEnumerable<T> MoveRangeEarlier<T>(IEnumerable<T> source, int start, int endFromEnd, int destination)
+	private static IEnumerable<T> MoveRangeEarlier<T>(IEnumerable<T> source, Range range, Index to)
 	{
+		if (source.TryGetCollectionCount() is int count)
+		{
+			foreach (var item in MoveWithKnownCount(source, range, to, count, prefixLength: 0))
+				yield return item;
+
+			yield break;
+		}
+
 		var between = new List<T>();
 		var tail = new Queue<T>();
 		var index = 0;
 		foreach (var item in source)
 		{
-			if (index < start)
+			if (index < range.Start.Value)
 			{
-				if (index < destination)
+				if (index < to.Value)
 					yield return item;
 				else
 					between.Add(item);
@@ -203,7 +224,7 @@ public static partial class SuperEnumerable
 			}
 
 			tail.Enqueue(item);
-			if (tail.Count > endFromEnd)
+			if (tail.Count > range.End.Value)
 				yield return tail.Dequeue();
 		}
 
@@ -216,6 +237,14 @@ public static partial class SuperEnumerable
 
 	private static IEnumerable<T> MoveWithBufferedSuffix<T>(IEnumerable<T> source, Range range, Index to)
 	{
+		if (source.TryGetCollectionCount() is int count)
+		{
+			foreach (var item in MoveWithKnownCount(source, range, to, count, prefixLength: 0))
+				yield return item;
+
+			yield break;
+		}
+
 		var (start, end) = (range.Start, range.End);
 		var prefixLimit = Math.Min(start.IsFromEnd ? long.MaxValue : start.Value, to.IsFromEnd ? long.MaxValue : to.Value);
 		var lookahead = Math.Max(start.IsFromEnd ? start.Value : 0, to.IsFromEnd ? to.Value : 0);
@@ -252,7 +281,7 @@ public static partial class SuperEnumerable
 			}
 		}
 
-		foreach (var item in MoveWithCount(buffer, range, to, buffer.Count, prefixLength))
+		foreach (var item in MoveWithKnownCount(buffer, range, to, buffer.Count, prefixLength))
 			yield return item;
 	}
 #endif

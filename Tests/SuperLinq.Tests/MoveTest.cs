@@ -159,7 +159,13 @@ public sealed class MoveTest
 		var result = source.Move(^2..^1, 0);
 		result.AssertSequenceEqual(2, 1, 3);
 
-		source.Add(4);
+		using (var enumerator = result.GetEnumerator())
+		{
+			source.Add(4);
+			Assert.True(enumerator.MoveNext());
+			Assert.Equal(3, enumerator.Current);
+		}
+
 		result.AssertSequenceEqual(3, 1, 2, 4);
 	}
 
